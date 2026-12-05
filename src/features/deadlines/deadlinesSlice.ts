@@ -1,6 +1,6 @@
 // [Buổi 3]: Redux Toolkit Slice + TypeScript
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { Deadline, CreateDeadlineDto } from './types';
+import type { CreateDeadlineDto, Deadline, DeadlineStatusUpdate } from './types';
 import { fetchInitialDeadlines } from './deadlinesThunk';
 
 export interface DeadlinesState {
@@ -34,6 +34,12 @@ export const deadlinesSlice = createSlice({
         target.isCompleted = !target.isCompleted;
       }
     },
+    updateDeadlineStatus: (state, action: PayloadAction<DeadlineStatusUpdate>) => {
+      const target = state.items.find((item) => item.id === action.payload.id);
+      if (target) {
+        target.isCompleted = action.payload.isCompleted;
+      }
+    },
     deleteDeadline: (state, action: PayloadAction<string>) => {
       state.items = state.items.filter((item) => item.id !== action.payload);
     }
@@ -46,15 +52,18 @@ export const deadlinesSlice = createSlice({
       })
       .addCase(fetchInitialDeadlines.fulfilled, (state, action) => {
         state.status = 'succeeded';
-        state.items = action.payload.data;
+        const existingIds = new Set(state.items.map((item) => item.id));
+        const incoming = action.payload.data.filter((item) => !existingIds.has(item.id));
+        state.items = [...state.items, ...incoming];
       })
       .addCase(fetchInitialDeadlines.rejected, (state, action) => {
         state.status = 'failed';
-        state.error = action.error.message ?? 'Đã xảy ra lỗi khi tải dữ liệu';
+        state.error = action.payload ?? action.error.message ?? 'Đã xảy ra lỗi khi tải dữ liệu';
       });
   }
 });
 
-export const { addDeadline, toggleDeadline, deleteDeadline } = deadlinesSlice.actions;
+export const { addDeadline, toggleDeadline, updateDeadlineStatus, deleteDeadline } =
+  deadlinesSlice.actions;
 
 export default deadlinesSlice.reducer;

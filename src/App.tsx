@@ -5,18 +5,18 @@ import { useDeadlineFilter } from './features/deadlines/hooks/useDeadlineFilter'
 import { DeadlineForm } from './features/deadlines/components/DeadlineForm';
 import { DeadlineFilter } from './features/deadlines/components/DeadlineFilter';
 import { DeadlineList } from './features/deadlines/components/DeadlineList';
-import { CheckSquare, AlertCircle } from 'lucide-react';
+import { CheckSquare, AlertCircle, RefreshCw } from 'lucide-react';
 
 const App: React.FC = () => {
   const dispatch = useAppDispatch();
   const { items, status, error } = useAppSelector((state) => state.deadlines);
 
-  // [Buổi 2]: Custom Hook quản lý lọc & thống kê
-  const { filter, setFilter, filteredItems, counts } = useDeadlineFilter(items);
+  // [Buổi 2]: Custom Hook nâng cao quản lý bộ lọc bền vững & thống kê
+  const { filter, setFilter, items: filteredItems, counts } = useDeadlineFilter(items);
 
-  // [Buổi 3]: Khởi chạy API giả lập khi load app
+  // [Buổi 3]: Khởi chạy API giả lập khi mở ứng dụng
   useEffect(() => {
-    dispatch(fetchInitialDeadlines());
+    void dispatch(fetchInitialDeadlines());
   }, [dispatch]);
 
   return (
@@ -29,7 +29,7 @@ const App: React.FC = () => {
             </div>
             <div>
               <h1>Student Deadline Tracker</h1>
-              <p className="brand-subtitle">Quản lý bài tập & hạn nộp cá nhân — LTWNC TH01</p>
+              <p className="brand-subtitle">Quản lý bài tập &amp; hạn nộp cá nhân — LTWNC TH01</p>
             </div>
           </div>
 
@@ -67,14 +67,22 @@ const App: React.FC = () => {
           />
 
           {status === 'loading' && items.length === 0 ? (
-            <div className="loading-box">
+            <div className="loading-box" role="status">
               <div className="spinner" />
               <p>Đang tải danh sách bài tập từ mock API...</p>
             </div>
           ) : status === 'failed' ? (
-            <div className="form-error-banner">
+            <div className="form-error-banner" role="alert">
               <AlertCircle size={18} />
-              <span>{error}</span>
+              <span style={{ flex: 1 }}>{error}</span>
+              <button
+                type="button"
+                className="btn-toggle btn-toggle-reopen"
+                onClick={() => void dispatch(fetchInitialDeadlines({ force: true }))}
+              >
+                <RefreshCw size={14} />
+                <span>Thử lại</span>
+              </button>
             </div>
           ) : (
             <DeadlineList items={filteredItems} />

@@ -1,69 +1,51 @@
-# Student Deadline Tracker — LTWNC Bài thực hành 01
+# Student Deadline Tracker — LTWNC Bài thực hành 01 (N2)
 
-Ứng dụng quản lý deadline bài tập cá nhân dành cho sinh viên, hỗ trợ theo dõi tiến độ, phân loại mức độ ưu tiên và kiểm soát thời hạn nộp bài hiệu quả.
+Ứng dụng quản lý deadline bài tập cá nhân dành cho sinh viên, hỗ trợ theo dõi tiến độ, phân loại mức độ ưu tiên và kiểm soát thời hạn nộp bài theo từng môn học.
 
 ---
 
-## 👤 Thông tin sinh viên
+## Thông tin sinh viên
 
 - **Họ và tên:** Nguyễn Đức Phong
 - **Mã sinh viên:** `B23DCCC127`
 - **Môn học:** Lập trình Web nâng cao (LTWNC - N2)
-- **Mã lớp học phần:** RIPT1411-20261-02
-- **Tên Repository nộp bài:** `B23DCCC127_LTWNC_TH01`
+- **Tên Repository:** `B23DCCC127_LTWNC_TH01`
 - **GitHub URL:** https://github.com/DucPhong08/B23DCCC127_LTWNC_TH01
 
 ---
 
-## 🎯 Bảng Tra Cứu Tiêu Chí Chấm Điểm (Buổi 1 — 2 — 3)
+## Bảng đối chiếu tiêu chí kỹ thuật (Buổi 1 — Buổi 2 — Buổi 3)
 
-| Buổi | Nội dung kiến thức | Triển khai trong dự án | File nguồn |
+| Buổi | Kiến thức trọng tâm | Triển khai thực tế trong mã nguồn | File chính |
 | :--- | :--- | :--- | :--- |
-| **Buổi 1** | **TypeScript nâng cao**<br>• *Generic Types*<br>• *Utility Types*<br>• *Type Guards* | • `ApiResponse<T>`, `FilterResult<T>`<br>• `Omit`, `Pick`, `Record`<br>• `isDeadline()`, `isPriority()`, `isOverdue()` | [`src/features/deadlines/types.ts`](src/features/deadlines/types.ts) |
-| **Buổi 2** | **React Design Patterns**<br>• *Custom Hook nâng cao*<br>• *Compound Component Pattern* | • `useDeadlineFilter()` lọc và thống kê đếm<br>• `<DeadlineCard>` gồm `.Header`, `.Content`, `.DueBadge`, `.Actions` | [`src/features/deadlines/hooks/useDeadlineFilter.ts`](src/features/deadlines/hooks/useDeadlineFilter.ts)<br>[`src/features/deadlines/components/DeadlineCard/`](src/features/deadlines/components/DeadlineCard/) |
-| **Buổi 3** | **Redux Toolkit + TypeScript**<br>• *Feature-based structure*<br>• *Typed hooks*<br>• *createAsyncThunk* | • Cấu trúc thư mục feature slice chuẩn<br>• `useAppDispatch`, `useAppSelector`<br>• `fetchInitialDeadlines` giả lập Mock API | [`src/app/store.ts`](src/app/store.ts)<br>[`src/app/hooks.ts`](src/app/hooks.ts)<br>[`src/features/deadlines/deadlinesSlice.ts`](src/features/deadlines/deadlinesSlice.ts)<br>[`src/features/deadlines/deadlinesThunk.ts`](src/features/deadlines/deadlinesThunk.ts) |
+| **Buổi 1** | **TypeScript nâng cao**<br>• *Generics*<br>• *Utility Types*<br>• *Type Guards* | • Generic types `ApiResponse<T>`, `ApiResult<T>`, `FilterResult<T>`; hàm generic `createSuccessResponse<T>()` và hook generic `useLocalStorage<T>()`<br>• Utility Types: `Omit` (`CreateDeadlineDto`), `Pick` (`DeadlineStatusUpdate`), `Partial` (`DeadlineFormPatch`), `Readonly` + `Record` (`PriorityDisplayMap`), `ReturnType` (`RootState`)<br>• Type Guards (`x is Type` gọi trực tiếp lúc runtime): `isDeadline()`, `isPriority()`, `isFilterStatus()`, `isApiSuccess<T>()` | [`src/features/deadlines/types.ts`](src/features/deadlines/types.ts)<br>[`src/hooks/useLocalStorage.ts`](src/hooks/useLocalStorage.ts) |
+| **Buổi 2** | **Design Pattern React**<br>• *Custom Hook nâng cao*<br>• *Compound Component* | • `useDeadlineFilter()` kết hợp lưu trữ bộ lọc qua `useLocalStorage<FilterStatus>()`, tự động đồng bộ mốc ngày qua nửa đêm, sắp xếp & thống kê số lượng<br>• `<DeadlineCard>` Compound Component gồm `.Header`, `.Content`, `.DueBadge`, `.Actions` chia sẻ context an toàn qua `useDeadlineCardContext()` | [`src/features/deadlines/hooks/useDeadlineFilter.ts`](src/features/deadlines/hooks/useDeadlineFilter.ts)<br>[`src/features/deadlines/components/DeadlineCard/`](src/features/deadlines/components/DeadlineCard/) |
+| **Buổi 3** | **Redux Toolkit + TypeScript**<br>• *Feature-based structure*<br>• *Typed hooks*<br>• *createAsyncThunk* | • Tổ chức thư mục chuẩn theo feature `src/features/deadlines/`<br>• `useAppDispatch`, `useAppSelector` (`withTypes`)<br>• `deadlinesSlice` + `fetchInitialDeadlines` xử lý trọn vẹn 3 trạng thái `pending`, `fulfilled`, `rejected` (kèm nút *Thử lại*) | [`src/app/store.ts`](src/app/store.ts)<br>[`src/app/hooks.ts`](src/app/hooks.ts)<br>[`src/features/deadlines/deadlinesSlice.ts`](src/features/deadlines/deadlinesSlice.ts)<br>[`src/features/deadlines/deadlinesThunk.ts`](src/features/deadlines/deadlinesThunk.ts) |
 
 ---
 
-## 📋 Danh sách chức năng hoàn thành
+## Danh sách 7 yêu cầu chức năng hoàn thành
 
-1. ✅ **Hiển thị danh sách bài tập**: Môn học, tên bài tập, hạn nộp, độ ưu tiên (Thấp/Trung bình/Khẩn cấp), trạng thái hoàn thành.
-2. ✅ **Thêm bài tập mới**: Form nhập liệu có validation đầy đủ, tự động tính toán thời hạn.
-3. ✅ **Đánh dấu hoàn thành / Bỏ đánh dấu**: Cập nhật trạng thái trực quan với nút tương tác một chạm.
-4. ✅ **Xoá bài tập**: Hỗ trợ xác nhận trước khi xoá.
-5. ✅ **Lọc theo trạng thái**: 4 tab lọc (Tất cả / Chưa hoàn thành / Quá hạn / Đã hoàn thành) kèm badge số lượng realtime.
-6. ✅ **Đếm ngược hạn nộp**: Hiển thị chính xác `"Còn X ngày"`, `"Hạn chót hôm nay"`, hoặc `"Quá hạn Y ngày"`.
-7. ✅ **Mock API ban đầu**: Khởi tạo danh sách bài tập mẫu qua `createAsyncThunk` với hiệu ứng Loading và xử lý lỗi.
+1. **Hiển thị danh sách bài tập:** Đầy đủ 5 trường thông tin gồm môn học, tên bài tập, hạn nộp (`DD/MM/YYYY`), độ ưu tiên (`Thấp` / `Trung bình` / `Khẩn cấp`) và trạng thái hoàn thành.
+2. **Thêm bài tập mới qua form:** Kiểm tra hợp lệ dữ liệu đầu vào (không để trống, kiểm tra ngày hợp lệ theo lịch địa phương, kiểm định `Priority` bằng Type Guard).
+3. **Đánh dấu hoàn thành / Bỏ đánh dấu:** Chuyển đổi trực tiếp trạng thái bài tập qua action `updateDeadlineStatus` (`Pick<Deadline, 'id' | 'isCompleted'>`).
+4. **Xoá bài tập:** Xoá trực tiếp từng bài tập trên thẻ với nhãn trợ năng `aria-label` rõ ràng.
+5. **Lọc theo 4 trạng thái:** `Tất cả` / `Chưa hoàn thành` / `Quá hạn` / `Đã hoàn thành` kèm huy hiệu số lượng cập nhật tức thời.
+6. **Hiển thị thời hạn trực quan:** Tự động tính toán và hiển thị `"Còn X ngày"`, `"Còn 0 ngày (Hôm nay)"`, `"Quá hạn Y ngày"` hoặc `"Đã hoàn thành"` chính xác theo múi giờ địa phương.
+7. **Khởi tạo từ Mock API:** Tự động tải danh sách bài tập mẫu qua `fetchInitialDeadlines` (trễ giả lập 700ms) ngay khi khởi động ứng dụng.
 
 ---
 
-## 🚀 Hướng dẫn cài đặt & chạy ứng dụng
+## Hướng dẫn cài đặt & chạy dự án
 
-### Yêu cầu hệ thống
-- Node.js >= 18
-- npm hoặc yarn/pnpm
-
-### Các bước chạy
 ```bash
 # 1. Cài đặt các thư viện phụ thuộc
 npm install
 
-# 2. Khởi chạy môi trường phát triển (Dev Server)
+# 2. Chạy môi trường phát triển
 npm run dev
 
-# 3. Kiểm tra kiểm định TypeScript & đóng gói production
+# 3. Kiểm tra lint và đóng gói production
+npm run lint
 npm run build
-```
-
----
-
-## 📦 Hướng dẫn nộp bài lên GitHub
-
-1. Repository được đặt tên chính xác là: `B23DCCC127_LTWNC_TH01`.
-2. Nếu đặt chế độ **Private**, đã mời giảng viên qua username: `nvnhan`.
-3. Lệnh đẩy code lên GitHub:
-```bash
-rtk git add .
-rtk git commit -m "feat(theme): switch to modern wide light theme and update docs"
-rtk git push -u origin main
 ```

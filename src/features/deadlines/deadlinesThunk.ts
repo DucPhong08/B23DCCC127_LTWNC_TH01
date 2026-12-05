@@ -1,55 +1,99 @@
-// [Buổi 3]: Redux Toolkit createAsyncThunk (Mock API)
+// [Buổi 3]: Redux Toolkit createAsyncThunk (Mock API) + Runtime Type Guards
 import { createAsyncThunk } from '@reduxjs/toolkit';
-import type { ApiResponse, Deadline } from './types';
+import { toLocalDateString } from '../../utils/dateUtils';
+import {
+  createSuccessResponse,
+  isApiSuccess,
+  isDeadline,
+  type ApiResponse,
+  type ApiResult,
+  type Deadline
+} from './types';
 
-// Dữ liệu mẫu ban đầu mô phỏng database
-const INITIAL_MOCK_DATA: Deadline[] = [
-  {
-    id: 'dl-1',
-    course: 'Lập trình Web nâng cao',
-    title: 'Bài thực hành 01 - TypeScript & Redux Toolkit',
-    dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    priority: 'high',
-    isCompleted: false,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'dl-2',
-    course: 'Kiến trúc phần mềm',
-    title: 'Thiết kế sơ đồ Sequence & Class Diagram',
-    dueDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    priority: 'medium',
-    isCompleted: false,
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 'dl-3',
-    course: 'Cơ sở dữ liệu nâng cao',
-    title: 'Tối ưu hóa chỉ mục Index & Query Execution Plan',
-    dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    priority: 'low',
-    isCompleted: true,
-    createdAt: new Date().toISOString()
+function createInitialMockData(): unknown[] {
+  const now = new Date();
+  const inTwoDays = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const inFiveDays = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 5);
+  const createdAt = now.toISOString();
+
+  return [
+    {
+      id: 'dl-1',
+      course: 'Lập trình Web nâng cao',
+      title: 'Bài thực hành 01 - TypeScript & Redux Toolkit',
+      dueDate: toLocalDateString(inTwoDays),
+      priority: 'high',
+      isCompleted: false,
+      createdAt
+    },
+    {
+      id: 'dl-2',
+      course: 'Kiến trúc phần mềm',
+      title: 'Thiết kế sơ đồ Sequence & Class Diagram',
+      dueDate: toLocalDateString(yesterday),
+      priority: 'medium',
+      isCompleted: false,
+      createdAt
+    },
+    {
+      id: 'dl-3',
+      course: 'Cơ sở dữ liệu nâng cao',
+      title: 'Tối ưu hóa chỉ mục Index & Query Execution Plan',
+      dueDate: toLocalDateString(inFiveDays),
+      priority: 'low',
+      isCompleted: true,
+      createdAt
+    }
+  ];
+}
+
+export interface FetchDeadlinesOptions {
+  shouldFail?: boolean;
+  force?: boolean;
+}
+
+async function fetchDeadlinesFromMockApi(shouldFail = false): Promise<ApiResult<unknown[]>> {
+  await new Promise((resolve) => setTimeout(resolve, 700));
+
+  if (shouldFail) {
+    return {
+      ok: false,
+      error: 'Không thể kết nối đến máy chủ Mock API. Vui lòng thử lại.',
+      status: 503,
+      timestamp: new Date().toISOString()
+    };
   }
-];
 
-export const fetchInitialDeadlines = createAsyncThunk<ApiResponse<Deadline[]>, void>(
+  return createSuccessResponse(
+    createInitialMockData(),
+    'Lấy danh sách bài tập mẫu thành công'
+  );
+}
+
+export const fetchInitialDeadlines = createAsyncThunk<
+  ApiResponse<Deadline[]>,
+  FetchDeadlinesOptions | undefined,
+  {
+    rejectValue: string;
+    state: { deadlines: { status: 'idle' | 'loading' | 'succeeded' | 'failed' } };
+  }
+>(
   'deadlines/fetchInitialDeadlines',
-  async (_, { rejectWithValue }) => {
-    try {
-      // Giả lập độ trễ mạng 700ms
-      await new Promise((resolve) => setTimeout(resolve, 700));
+  async (options, { rejectWithValue }) => {
+    const result = await fetchDeadlinesFromMockApi(Boolean(options?.shouldFail));
 
-      const response: ApiResponse<Deadline[]> = {
-        data: INITIAL_MOCK_DATA,
-        status: 200,
-        message: 'Lấy danh sách bài tập thành công',
-        timestamp: new Date().toISOString()
-      };
+    if (!isApiSuccess(result)) {
+      return rejectWithValue(result.error);
+    }
 
-      return response;
-    } catch {
-      return rejectWithValue('Không thể kết nối đến máy chủ mock API');
+    const validatedItems = result.data.filter(isDeadline);
+    return createSuccessResponse(validatedItems, result.message);
+  },
+  {
+    condition: (options, { getState }) => {
+      if (options?.force) return true;
+      return getState().deadlines.status === 'idle';
     }
   }
 );

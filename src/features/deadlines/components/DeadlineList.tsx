@@ -1,25 +1,23 @@
 import React from 'react';
-import type { Deadline } from '../types';
+import type { Deadline, DeadlineStatusUpdate } from '../types';
 import { DeadlineCard } from './DeadlineCard';
 import { useAppDispatch } from '../../../app/hooks';
-import { toggleDeadline, deleteDeadline } from '../deadlinesSlice';
+import { updateDeadlineStatus, deleteDeadline } from '../deadlinesSlice';
 import { Inbox } from 'lucide-react';
 
 export interface DeadlineListProps {
-  items: Deadline[];
+  items: readonly Deadline[];
 }
 
 export const DeadlineList: React.FC<DeadlineListProps> = ({ items }) => {
   const dispatch = useAppDispatch();
 
-  const handleToggle = (id: string) => {
-    dispatch(toggleDeadline(id));
+  const handleStatusChange = (payload: DeadlineStatusUpdate) => {
+    dispatch(updateDeadlineStatus(payload));
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xoá bài tập này?')) {
-      dispatch(deleteDeadline(id));
-    }
+    dispatch(deleteDeadline(id));
   };
 
   if (items.length === 0) {
@@ -40,7 +38,10 @@ export const DeadlineList: React.FC<DeadlineListProps> = ({ items }) => {
           <DeadlineCard.Content />
           <div className="card-footer">
             <DeadlineCard.DueBadge />
-            <DeadlineCard.Actions onToggle={handleToggle} onDelete={handleDelete} />
+            <DeadlineCard.Actions
+              onStatusChange={handleStatusChange}
+              onDelete={handleDelete}
+            />
           </div>
         </DeadlineCard>
       ))}

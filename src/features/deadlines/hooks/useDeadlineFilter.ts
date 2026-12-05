@@ -1,7 +1,8 @@
-// [Buổi 2]: Custom Hook Nâng Cao (Quản lý bộ lọc và thống kê số liệu)
-import { useState, useMemo } from 'react';
-import type { Deadline, FilterStatus } from '../types';
-import { isOverdue } from '../types';
+// [Buổi 2]: Custom Hook Nâng Cao (Quản lý bộ lọc bền vững, đồng bộ mốc ngày & thống kê)
+import { useEffect, useMemo, useState } from 'react';
+import { useLocalStorage } from '../../../hooks/useLocalStorage';
+import { isOverdue, parseLocalDate } from '../../../utils/dateUtils';
+import { isFilterStatus, type Deadline, type FilterResult, type FilterStatus } from '../types';
 
 export interface FilterCounts {
   all: number;
@@ -10,8 +11,27 @@ export interface FilterCounts {
   completed: number;
 }
 
-export function useDeadlineFilter(items: Deadline[]) {
-  const [filter, setFilter] = useState<FilterStatus>('ALL');
+export interface DeadlineFilterState extends FilterResult<Deadline> {
+  filter: FilterStatus;
+  setFilter: (next: FilterStatus) => void;
+  counts: FilterCounts;
+}
+
+const FILTER_STORAGE_KEY = 'ltwnc_th01_active_filter';
+
+export function useDeadlineFilter(items: readonly Deadline[]): DeadlineFilterState {
+  const [filter, setFilter] = useLocalStorage<FilterStatus>(
+    FILTER_STORAGE_KEY,
+    'ALL',
+    isFilterStatus
+  );
+
+  // Tự động cập nhật mốc ngày mỗi 60 giây để trạng thái quá hạn luôn chính xác khi qua nửa đêm
+  const [now, setNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const counts: FilterCounts = useMemo(() => {
     let active = 0;
@@ -21,10 +41,11 @@ export function useDeadlineFilter(items: Deadline[]) {
     for (const item of items) {
       if (item.isCompleted) {
         completed++;
-      } else if (isOverdue(item.dueDate, item.isCompleted)) {
-        overdue++;
       } else {
         active++;
+        if (isOverdue(item.dueDate, false, now)) {
+          overdue++;
+        }
       }
     }
 
@@ -34,27 +55,39 @@ export function useDeadlineFilter(items: Deadline[]) {
       overdue,
       completed
     };
+  }, [items, now]);
+
+  const sortedItems = useMemo(() => {
+    return [...items].sort((a, b) => {
+      if (a.isCompleted !== b.isCompleted) {
+        return a.isCompleted ? 1 : -1;
+      }
+      const timeA = parseLocalDate(a.dueDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const timeB = parseLocalDate(b.dueDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      return timeA - timeB;
+    });
   }, [items]);
 
   const filteredItems = useMemo(() => {
     switch (filter) {
       case 'ACTIVE':
-        return items.filter((item) => !item.isCompleted && !isOverdue(item.dueDate, item.isCompleted));
+        return sortedItems.filter((item) => !item.isCompleted);
       case 'OVERDUE':
-        return items.filter((item) => !item.isCompleted && isOverdue(item.dueDate, item.isCompleted));
+        return sortedItems.filter((item) => !item.isCompleted && isOverdue(item.dueDate, false, now));
       case 'COMPLETED':
-        return items.filter((item) => item.isCompleted);
+        return sortedItems.filter((item) => item.isCompleted);
       case 'ALL':
       default:
-        return items;
+        return sortedItems;
     }
-  }, [items, filter]);
+  }, [sortedItems, filter, now]);
 
   return {
     filter,
     setFilter,
-    filteredItems,
-    counts,
-    total: items.length
+    items: filteredItems,
+    total: items.length,
+    filteredCount: filteredItems.length,
+    counts
   };
 }
